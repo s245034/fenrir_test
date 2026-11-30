@@ -38,12 +38,16 @@ type HotPepperResponse = {
   results: SuccessResults | ErrorResults;
 };
 
-// searchShops が画面に返すもの
-export type SearchResult = {
-  shops: Shop[];
-  total: number;
-  totalPages: number;
-};
+// 失敗の種類（利用者にできることで分ける）
+// - unavailable:   利用者には直せない（APIキーの設定ミスなど）
+// - temporary:     時間をおけば直るかもしれない（通信の失敗、ホットペッパーの障害）
+// - invalidParams: 検索条件を選び直せば直る
+export type SearchErrorReason = "unavailable" | "temporary" | "invalidParams";
+
+// searchShops が画面に返すもの（成功か失敗のどちらか）
+export type SearchResult =
+  | { ok: true; shops: Shop[]; total: number; totalPages: number }
+  | { ok: false; reason: SearchErrorReason };
 
 // ===== 関数 =====
 
@@ -56,7 +60,8 @@ export async function searchShops(
 ): Promise<SearchResult> {
   const apiKey = process.env.HOTPEPPER_API_KEY;
   if (!apiKey) {
-    throw new Error("HOTPEPPER_API_KEY が設定されていません");
+    console.error("[hotpepper] HOTPEPPER_API_KEY が設定されていません");
+    return { ok: false, reason: "unavailable" };
   }
 
   const params = new URLSearchParams({
@@ -69,19 +74,39 @@ export async function searchShops(
     format: "json",
   });
 
+  // ネットにつながらないなど、返事そのものが来なかったときは
+  // fetch が throw し、app/shops/error.tsx が表示される
   const res = await fetch(`${API_URL}?${params}`);
+
   if (!res.ok) {
-    throw new Error(`通信に失敗しました（HTTP ${res.status}）`);
+    console.error(`[hotpepper] 通信に失敗しました（HTTP ${res.status}）`);
+    return { ok: false, reason: "temporary" };
   }
 
   const data: HotPepperResponse = await res.json();
   if ("error" in data.results) {
-    throw new Error(data.results.error[0].message);
+    const { code, message } = data.results.error[0];
+    console.error(`[hotpepper] APIエラー（${code}）: ${message}`);
+    return { ok: false, reason: toReason(code) };
   }
 
   return {
+    ok: true,
     shops: data.results.shop,
     total: data.results.results_available,
     totalPages: Math.ceil(data.results.results_available / PER_PAGE),
   };
+}
+
+// ホットペッパーのエラーコードを、失敗の種類に変える
+// （コードの意味はリファレンスの「エラー時のレスポンス」より）
+function toReason(code: number): SearchErrorReason {
+  switch (code) {
+    case 2000: // APIキーまたはIPアドレスの認証エラー
+      return "unavailable";
+    case 3000: // パラメータ不正エラー
+      return "invalidParams";
+    default: // 1000: サーバ障害エラー など
+      return "temporary";
+  }
 }
