@@ -8,7 +8,7 @@ type Position = {
   lng: number;
 };
 
-// API の range の番号と、画面に見せる文字の対応
+// ホットペッパーの range は距離ではなく 1〜5 のコードで指定する
 const RANGE_OPTIONS = [
   { value: 1, label: "300m" },
   { value: 2, label: "500m" },
@@ -22,7 +22,7 @@ export default function SearchForm() {
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 「現在地を取得」ボタンを押したときの処理
+  // ページを開いた瞬間に位置情報の許可を求めると利用者が戸惑うため、ボタン操作で取得する
   function handleLocate() {
     if (!navigator.geolocation) {
       setError("お使いのブラウザは位置情報に対応していません");
@@ -33,12 +33,10 @@ export default function SearchForm() {
     setError(null);
 
     navigator.geolocation.getCurrentPosition(
-      // 成功したとき
       (pos) => {
         setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setIsLocating(false);
       },
-      // 失敗したとき
       (err) => {
         setError(toErrorMessage(err));
         setIsLocating(false);
@@ -93,7 +91,6 @@ export default function SearchForm() {
   );
 }
 
-// Geolocation API のエラーを、利用者向けのメッセージに変える
 function toErrorMessage(err: GeolocationPositionError): string {
   switch (err.code) {
     case err.PERMISSION_DENIED:

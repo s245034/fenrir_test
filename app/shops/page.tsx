@@ -6,14 +6,12 @@ import { searchShops } from "@/lib/hotpepper";
 import { shopsUrl } from "@/lib/shopsUrl";
 
 export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
-  // 1. URL の ? の後ろの値を読み取る
   const params = await searchParams;
   const lat = toNumber(params.lat);
   const lng = toNumber(params.lng);
   const range = toNumber(params.range) ?? 3;
   const page = toNumber(params.page) ?? 1;
 
-  // 2. 現在地がないときは、検索条件に戻ってもらう
   if (lat === undefined || lng === undefined) {
     return (
       <main className="mx-auto max-w-2xl p-4">
@@ -25,10 +23,8 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
     );
   }
 
-  // 3. ホットペッパーに問い合わせる（ここで fetch される）
   const result = await searchShops(lat, lng, range, page);
 
-  // 4. 失敗したときは、原因に合わせた案内を出す
   if (!result.ok) {
     return (
       <main className="mx-auto max-w-2xl p-4">
@@ -52,12 +48,10 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
       </Link>
 
       {total === 0 ? (
-        // 5. 0件のとき
         <p className="mt-4">
           近くにお店が見つかりませんでした。半径を広げてお試しください。
         </p>
       ) : (
-        // 6. 1件以上のとき
         <>
           <p className="mt-4">全{total}件（現在地から近い順）</p>
 
@@ -97,7 +91,7 @@ export default async function ShopsPage({ searchParams }: PageProps<"/shops">) {
   );
 }
 
-// URL から来た値（文字列）を数値に変える。変えられないときは undefined
+// ?lat=1&lat=2 のように同じキーが複数あると配列で渡されるため、文字列以外は無効とする
 function toNumber(value: string | string[] | undefined): number | undefined {
   if (typeof value !== "string" || value === "") {
     return undefined;

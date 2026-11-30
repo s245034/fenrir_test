@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { SearchErrorReason } from "@/lib/hotpepper";
 
-// 失敗の種類ごとに、利用者に見せる文章
 const MESSAGES: Record<SearchErrorReason, string> = {
   unavailable:
     "現在、検索サービスを利用できません。時間をおいても解決しない場合は、管理者にお問い合わせください。",
@@ -11,7 +10,7 @@ const MESSAGES: Record<SearchErrorReason, string> = {
 
 type Props = {
   reason: SearchErrorReason;
-  retryHref: string; // 「もう一度試す」で開き直す URL
+  retryHref: string;
 };
 
 export default function SearchErrorMessage({ reason, retryHref }: Props) {
@@ -21,7 +20,7 @@ export default function SearchErrorMessage({ reason, retryHref }: Props) {
 
       <div className="mt-4 flex gap-4">
         {reason === "temporary" && (
-          // <Link> ではなく <a> にして、ページを丸ごと読み込み直す
+          // <Link> ではなく <a> でページ全体を読み込み直し、サーバーで確実に再取得させる
           <a href={retryHref} className="rounded border px-4 py-2">
             もう一度試す
           </a>

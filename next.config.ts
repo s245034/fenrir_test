@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // ホットペッパーの画像の表示を許可する
+    // ホットペッパーの店舗画像の配信元
     remotePatterns: [new URL("https://imgfp.hotp.jp/**")],
   },
   turbopack: {

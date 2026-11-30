@@ -10,7 +10,6 @@ export default function ShopsError({
   error: unknown;
   retry: () => void;
 }) {
-  // 開発者が原因を調べられるように、ブラウザのコンソールに記録する
   useEffect(() => {
     console.error(error);
   }, [error]);
