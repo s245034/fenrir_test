@@ -1,36 +1,252 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ちかめし
 
-## Getting Started
+現在地の近くの飲食店を、ホットペッパーグルメ API で検索できるウェブアプリです。
 
-First, run the development server:
+**公開URL：https://chikameshivercelapp.vercel.app/**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## 簡易仕様書
+
+### アプリ名
+
+ちかめし（「近くのめし」から）
+
+### 対象OSおよびブラウザ（バージョン情報含む）
+
+以下の環境で動作を確認しています。
+
+| 端末          | OS                                    | ブラウザ                                           |
+| ------------- | ------------------------------------- | -------------------------------------------------- |
+| PC            | Windows 11 Version 25H2 (Build 26200) | Google Chrome 158.0.8127.36                        |
+| iPhone 15 Pro | iOS 27.2.1                            | Google Chrome（iOS版、2026年11月30日時点の最新版） |
+
+※ 位置情報（Geolocation API）は HTTPS でしか動作しないため、スマートフォンで確認する場合は公開URLをご利用ください。
+
+### 開発環境／言語
+
+- OS：Windows 11 Home
+- エディタ：Visual Studio Code
+- 言語：TypeScript 5.9.3
+- 実行環境：Node.js 24.19.0 / npm 11.17.0
+
+### 開発期間
+
+2026年11月22日 〜 2026年11月30日
+
+### 機能概要（機能一覧）
+
+**検索条件入力画面（`/`）**
+
+- Geolocation API による現在地の取得（ボタンを押したときに取得）
+- 位置情報が取得できなかったときの案内（許可されていない／時間切れ／取得できない）
+- 検索半径の指定（300m / 500m / 1km / 2km / 3km）
+- 検索結果が「現在地から近い順」であることの表示
+
+**検索結果画面（`/shops`）**
+
+- 店舗の一覧表示（店舗名称・アクセス・サムネイル画像）
+- 全件数の表示
+- ページング（1ページ10件、「前へ」「次へ」と現在のページ／全ページ数）
+- 0件のときの案内
+- 検索中の表示
+
+**店舗詳細画面（`/shops/[店舗ID]`）**
+
+- 店舗名称・画像の表示
+- 住所・営業時間・定休日・ジャンル・予算・最寄駅・席数・個室・禁煙／喫煙・カード・Wi-Fi・駐車場・お子様連れの表示（情報がない項目は非表示）
+- Google マップで経路を表示するボタン
+- 一覧に戻るボタン（直前に見ていた一覧のページに戻る）
+- 店舗が見つからないときの画面
+
+**共通**
+
+- 失敗の原因に応じたエラー表示（下記「エラー処理の設計」を参照）
+- スマートフォンでの利用を前提にしたレイアウト
+- ホットペッパーグルメ Webサービスのクレジット表示
+
+### フレームワーク（ver. 含む）
+
+| 名前         | バージョン           |
+| ------------ | -------------------- |
+| Next.js      | 16.4.6（App Router） |
+| React        | 19.3.0               |
+| Tailwind CSS | 4.3.3                |
+| ESLint       | 9.39.5               |
+| Prettier     | 3.10.1               |
+
+ホスティング：Vercel
+
+### 利用技術の選定理由
+
+- **TypeScript / React**：インターンシップで TypeScript と React を使ってフロントエンドを担当した経験があり、その延長で取り組めると考えたため。
+- **Next.js（App Router）**：画面とサーバー側の処理を1つのプロジェクトで書けるため。App Router のページは標準でサーバー側で動く（Server Component）ので、ページの中でホットペッパー API を呼んでも API キーがブラウザに出ません。
+  - 中継用の API（Route Handler）は作っていません。今回は画面の移動もページングもすべて URL の移動で完結していて、データを使うのも自分の画面だけだったため、Server Component でサーバー側から API を呼んで画面を作れば十分だと判断しました。ネイティブアプリなど外部にデータを提供したり、ページを移動せずにデータを取り直したりする必要が出てきたときに追加すればよいと考えています。
+- **Tailwind CSS**：Next.js の雛形と一緒に導入でき、見た目の調整をコンポーネントの中で完結できるため。
+- **ESLint / Prettier**：バグになりやすい書き方の指摘（ESLint）と、見た目の統一（Prettier）を分けて自動化するため。保存時に自動で整形されるよう設定しています。
+- **Vercel**：GitHub と連携して push するだけで公開でき、HTTPS で配信されるのでスマートフォンでも位置情報を試せるため。
+- **生成AI（Claude Code）**：設計の相談、コードの作成、公式ドキュメントでの仕様確認に使いました。進め方は、まず設計（画面の役割、ファイルの分け方、エラーの扱いなど）を相談して自分で決め、その後にコードを書いてもらい、1行ずつ解説を受けて理解してから採用する形にしました。分からない点はその都度質問し、エラー表示の分け方など、自分で疑問に思った点は設計を変更しています。
+
+### 設計ドキュメント
+
+#### データベース
+
+使用していません。店舗の情報は毎回ホットペッパー API から取得し、検索条件は URL に持たせているため、アプリ側で保存すべきデータがないためです。
+
+#### 画面遷移
+
+```mermaid
+flowchart LR
+  A["検索条件入力画面<br>/"] -- "検索する<br>/shops?lat=..&lng=..&range=.." --> B["検索結果画面<br>/shops"]
+  B -- "前へ／次へ<br>?page=n" --> B
+  B -- "店舗を選択" --> C["店舗詳細画面<br>/shops/[店舗ID]"]
+  C -- "一覧に戻る" --> B
+  C -- "経路を見る" --> D["Google マップ"]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+検索条件・ページ番号はすべて URL に持たせているため、URL を共有すれば同じ検索結果を表示できます。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+#### データの流れ
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```mermaid
+sequenceDiagram
+  participant Browser as ブラウザ
+  participant Server as Next.js（Server Component）
+  participant API as ホットペッパー API
+  Browser->>Browser: Geolocation API で現在地を取得
+  Browser->>Server: /shops?lat=..&lng=..&range=..&page=..
+  Server->>API: APIキー付きでリクエスト
+  API-->>Server: 店舗データ（JSON）
+  Server-->>Browser: 完成した画面（APIキーは含まない）
+```
 
-## Learn More
+#### ディレクトリ構成
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  layout.tsx              全画面共通（ヘッダー、フォント、クレジット表示）
+  page.tsx                検索条件入力画面
+  shops/
+    page.tsx              検索結果画面
+    loading.tsx           検索中の表示
+    error.tsx             想定外のエラーの表示
+    [id]/
+      page.tsx            店舗詳細画面
+      loading.tsx         読み込み中の表示
+      not-found.tsx       店舗が見つからないときの表示
+components/
+  SearchForm.tsx          現在地の取得と検索条件（ブラウザで動作）
+  Pagination.tsx          ページング
+  SearchErrorMessage.tsx  原因別のエラー表示
+  BackButton.tsx          一覧に戻るボタン（ブラウザで動作）
+  Header.tsx              ヘッダー
+lib/
+  hotpepper.ts            ホットペッパー API の呼び出しと型（サーバー専用）
+  shopsUrl.ts             検索結果画面の URL の組み立て
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+#### エラー処理の設計
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+ホットペッパー API はエラー時も HTTP 200 を返すため、レスポンスの `results.error` で判定しています。失敗は「利用者にできること」で3種類に分け、利用者には対処方法が分かる文章を、開発者向けの詳細はサーバーのログに出しています。
 
-## Deploy on Vercel
+| 種類            | 原因                                 | 利用者への表示                         |
+| --------------- | ------------------------------------ | -------------------------------------- |
+| `unavailable`   | API キーの未設定・認証エラー（2000） | 利用できない旨と、管理者への問い合わせ |
+| `temporary`     | 通信の失敗、サーバ障害（1000）       | 時間をおいて再試行（再試行ボタンあり） |
+| `invalidParams` | パラメータ不正（3000）               | 検索条件の選び直し                     |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+応答そのものが返ってこない想定外のエラーは、`error.tsx` で受け止めて再試行ボタンを表示します。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 開発環境構築手順
+
+1. Node.js 24 系を用意します。
+2. リポジトリを取得して依存パッケージをインストールします。
+
+   ```bash
+   git clone https://github.com/s245034/fenrir_test.git
+   cd fenrir_test
+   npm install
+   ```
+
+3. [リクルートWEBサービス](https://webservice.recruit.co.jp/register) でホットペッパーグルメの API キーを取得します。
+4. `.env.example` をコピーして `.env.local` を作り、取得した API キーを書き込みます。
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   ```
+   HOTPEPPER_API_KEY=取得したAPIキー
+   ```
+
+5. 開発サーバーを起動し、ブラウザで http://localhost:3000 を開きます。
+
+   ```bash
+   npm run dev
+   ```
+
+そのほかのコマンド：`npm run build`（本番ビルド）、`npm run lint`（ESLint）、`npm run format`（Prettier で整形）
+
+### コンセプト
+
+**近くのご飯屋さんを探そう。**
+
+外出先でお腹が空いたときに、スマートフォンですぐに近くのお店を探せることを目指しました。操作は「現在地を取得 → 半径を選ぶ → 検索」の3ステップだけにしています。
+
+### こだわったポイント
+
+- **エラー表示を原因ごとに分けたこと**：最初はどんな失敗でも「検索に失敗しました。時間をおいてもう一度お試しください」と表示していました。しかし、API キーの設定ミスは利用者が何度試しても直らないため、この表示は不親切だと考えました。そこで、失敗を「利用者にできること」で分けて、それぞれに合った案内とボタンを出すように変更しました。
+- **API キーをブラウザに出さないこと**：Server Component からだけ API を呼び、API を呼ぶファイルには `server-only` を指定して、ブラウザ側のコードから読み込むとビルドエラーになるようにしました。
+- **使う側が分からない部分を減らすこと**：検索結果が近い順に並んでいることを画面に表示したり、0件のときに「半径を広げてお試しください」と次の行動を案内したりしています。
+
+### デザイン面でこだわったポイント
+
+- **スマートフォンでの利用を前提にしたこと**：外出先で使う場面を想定し、ボタンを画面幅いっぱいにして、高さを 48px 以上にしました。
+- **位置情報の許可をボタンを押したときに求めること**：ページを開いた瞬間に許可を求められると戸惑うため、利用者の操作をきっかけにしています。
+- **日本語フォントの指定**：Noto Sans JP を使い、端末によって見た目が変わらないようにしました。
+- **詳細画面で、情報がない項目を表示しないこと**：空欄の行が並ばないようにしています。
+
+### 技術面でアドバイスして欲しいポイント
+
+- **存在しない店舗のページの HTTP ステータス**：`loading.tsx` で先に応答を送り始めているため、`notFound()` を呼んでもステータスが 404 にならず 200 になります（Next.js の仕様）。読み込み中の表示を残したまま 404 を返すには、どのような設計にするのがよいでしょうか。
+- **`fetch` の失敗の扱い**：`cacheComponents` が有効な環境では、`fetch` の失敗を `try/catch` で受け止めると Next.js 内部の例外まで受け止めてしまうため、`error.tsx` に任せる形にしました。この判断が適切だったかを知りたいです。
+- **「もう一度試す」ボタンの実装**：確実にサーバーで再取得させるため、`<Link>` ではなく `<a>` でページ全体を読み込み直しています。より良い方法があれば教えてください。
+- **テスト**：テストコードを書けていません。このような構成のアプリでは、どこからテストを書くべきでしょうか。
+
+### 自己評価
+
+シンプルな作りで、実際に動くものを最後まで作れたことは、とても嬉しかったです。
+
+一方で、一からプロダクトを作る中で、プロジェクトの初期設定や環境構築でつまずくことが多くありました。たくさん調べることになり、良い経験になりましたが、その部分に時間がかかった分、必要最低限の機能のプロダクトになってしまった点は難しさを感じました。また、デザインについても、もう少しアプリに合ったものを考えることができませんでした。
+
+### 今後実装すべき機能
+
+**API にデータがないため、今回は実装できなかったもの**
+
+- 電話をかける機能（API に電話番号が含まれていないため）
+- 複数の写真の表示（写真は1店舗につき1枚のため）
+- 口コミ・評価の表示（API に含まれていないため）
+- 「現在営業中か」の判定（営業時間が自由な文章で返ってくるため）
+
+**時間があれば実装したかったもの**
+
+- 店舗の位置の地図表示
+- 現在地から店舗までの距離の表示
+- お気に入り機能
+- 共有ボタン
+- ジャンル・予算などの検索条件の追加
+- 一覧のカード型デザイン、テーマカラーの設定
+- テストコード
+
+### 既知の不具合と対処
+
+| 内容                                                                             | 原因・対処                                                                                                           |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 存在しない店舗のページで、HTTP ステータスが 404 ではなく 200 になる              | Next.js の仕様（先に応答を送り始めているため）。画面は「見つかりませんでした」と正しく表示され、`noindex` も付きます |
+| URL の `page` に全ページ数より大きい値を入れると、空の一覧が表示される           | 画面の操作では発生しません。対処するなら、ページ番号を全ページ数以内に丸める処理を追加します                         |
+| 別のサイトのリンクから店舗詳細画面を開いた場合、「一覧に戻る」で元のサイトに戻る | ブラウザの「戻る」と同じ仕組みのため。対処するなら、一覧の URL をリンクに含めて渡します                              |
+| URL の `range` に1〜5以外の値を入れると、エラーにならず1kmで検索される           | ホットペッパー API の仕様。画面の操作では発生しません                                                                |
+
+---
+
+Powered by [ホットペッパーグルメ Webサービス](http://webservice.recruit.co.jp/)
