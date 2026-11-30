@@ -21,7 +21,7 @@ export default function Pagination({
       {currentPage > 1 && (
         <Link
           href={shopsUrl(lat, lng, range, currentPage - 1)}
-          className="rounded border px-4 py-2"
+          className="flex min-h-12 items-center rounded border px-4"
         >
           ← 前へ
         </Link>
@@ -34,7 +34,7 @@ export default function Pagination({
       {currentPage < totalPages && (
         <Link
           href={shopsUrl(lat, lng, range, currentPage + 1)}
-          className="rounded border px-4 py-2"
+          className="flex min-h-12 items-center rounded border px-4"
         >
           次へ →
         </Link>

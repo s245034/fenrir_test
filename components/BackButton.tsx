@@ -18,7 +18,7 @@ export default function BackButton() {
     <button
       type="button"
       onClick={handleBack}
-      className="text-blue-600 underline"
+      className="min-h-12 text-blue-600 underline"
     >
       ← 一覧に戻る
     </button>

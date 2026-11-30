@@ -46,12 +46,12 @@ export default function SearchForm() {
   }
 
   return (
-    <Form action="/shops" className="flex flex-col items-start gap-4">
+    <Form action="/shops" className="flex flex-col gap-4">
       <button
         type="button"
         onClick={handleLocate}
         disabled={isLocating}
-        className="rounded border px-4 py-2 disabled:opacity-50"
+        className="min-h-12 w-full rounded border font-bold disabled:opacity-50"
       >
         {isLocating ? "取得中…" : "現在地を取得"}
       </button>
@@ -59,9 +59,13 @@ export default function SearchForm() {
       {position && <p>現在地：取得済み ✓</p>}
       {error && <p className="text-red-600">{error}</p>}
 
-      <label className="flex items-center gap-2">
+      <label className="flex flex-col gap-1">
         検索半径
-        <select name="range" defaultValue={3} className="rounded border p-1">
+        <select
+          name="range"
+          defaultValue={3}
+          className="min-h-12 w-full rounded border px-2"
+        >
           {RANGE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -80,7 +84,7 @@ export default function SearchForm() {
       <button
         type="submit"
         disabled={!position}
-        className="rounded border px-4 py-2 disabled:opacity-50"
+        className="min-h-12 w-full rounded border font-bold disabled:opacity-50"
       >
         検索する
       </button>

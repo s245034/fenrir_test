@@ -11,6 +11,18 @@ export type Shop = {
   address: string;
   open: string;
   close: string;
+  lat: number;
+  lng: number;
+  station_name: string;
+  genre: { name: string };
+  budget: { average: string };
+  capacity: number;
+  private_room: string;
+  non_smoking: string;
+  card: string;
+  wifi: string;
+  parking: string;
+  child: string;
   photo: {
     pc: {
       l: string;

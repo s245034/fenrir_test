@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Noto_Sans_JP } from "next/font/google";
+import Header from "@/components/Header";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// 日本語の文字は数が多くサブセットを事前読み込みできないため、latin だけ指定する
+// （日本語の部分は、表示に必要な分だけ自動で読み込まれる）
+const notoSansJp = Noto_Sans_JP({
+  variable: "--font-noto-sans-jp",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "近くのお店を探す",
-  description: "現在地の近くの飲食店を、ホットペッパーグルメから検索できます。",
+  title: "ちかめし",
+  description: "近くのご飯屋さんを探そう。現在地の周辺の飲食店を検索できます。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ja"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="ja" className={`${notoSansJp.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <Header />
         <div className="flex-1">{children}</div>
 
         {/* ホットペッパーグルメ Webサービスの利用規約で表示が義務付けられているクレジット */}
